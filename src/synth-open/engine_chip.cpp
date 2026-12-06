@@ -109,16 +109,20 @@ const MacroDef kMacros[] = {
     { "Filter Cutoff", true, 2, { { kFilterCutoff, 1.0f }, { kFilterResonance, 0.35f } } },
 };
 
+// The voices of the engine definition and of the bss pool: a literal 4, the plugin host refuses a module over 4 (max_voices) and SDK 1.3.0
+// made kMaxVoicesPerInstrument 8
+constexpr int kChipVoices = 4;
+
 #ifdef CHIP_WORK_POOL
 // The plugin: 12 voice objects in the bss (3 slots x the SDK's 4 voices, hot state in SRAM) and 4 more in the host's work memory (SDRAM,
 // PLUG_EXT_SYNTH work_bytes), so a CHIP pair on the Synth play page (8 + 8 voices) finds an object for every voice record. The 13th to 16th object
 // are taken only after the first 12 are in use, a single part never reaches them. Without work memory the pool stays at 12
-constexpr int kBssObjects = ot::audio::kSynthSlots * kMaxVoicesPerInstrument;
+constexpr int kBssObjects = ot::audio::kSynthSlots * kChipVoices;
 constexpr int kWorkObjects = 4;
 constexpr int kMaxVoiceObjects = kBssObjects + kWorkObjects;
 constexpr uint32_t kWorkBytes = kWorkObjects * kChipVoiceBytes;
 #else
-constexpr int kBssObjects = ot::audio::kSynthSlots * kMaxVoicesPerInstrument; // 3 slots x the shim's voices per instrument
+constexpr int kBssObjects = ot::audio::kSynthSlots * kChipVoices; // 3 slots x the shim's voices per instrument
 constexpr int kMaxVoiceObjects = kBssObjects;
 #endif
 constexpr float kBlockBpm = 120.0f;
@@ -364,7 +368,7 @@ const EngineDef kChipDef = {
     kMacros,
     static_cast<int>(sizeof(kMacros) / sizeof(kMacros[0])),
     kVolume,
-    kMaxVoicesPerInstrument,
+    kChipVoices,
     &chipEngine,
     false,
 };

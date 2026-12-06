@@ -32,6 +32,7 @@ synth-open/ot-synths/ju6/ju6.cpp
 synth-open/ot-synths/ju6/ju6.h
 synth-open/ot-synths/ttype/ttype.cpp
 synth-open/ot-synths/ttype/ttype.h
+synth-open/plug/note_host.h
 synth-open/plug/synth/arc_plug.cpp
 synth-open/plug/synth/atype_plug.cpp
 synth-open/plug/synth/btype_plug.cpp

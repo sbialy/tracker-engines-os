@@ -109,7 +109,7 @@ const EngineDef kJu6Def = {
     kMacros,
     static_cast<int>(sizeof(kMacros) / sizeof(kMacros[0])),
     Param::kVolume,
-    kMaxVoicesPerInstrument,
+    4, // max_voices: a literal, the plugin host refuses a module over 4 and SDK 1.3.0 made kMaxVoicesPerInstrument 8
     &ot::audio::ju6::engine,
     true, // the chorus
 };

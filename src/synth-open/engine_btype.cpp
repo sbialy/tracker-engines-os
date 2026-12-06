@@ -88,7 +88,7 @@ const EngineDef kBtypeDef = {
     kMacros,
     6,
     26,
-    kMaxVoicesPerInstrument,
+    4, // max_voices: a literal, the plugin host refuses a module over 4 and SDK 1.3.0 made kMaxVoicesPerInstrument 8
     &ot::audio::btype::engine,
     false,
 };

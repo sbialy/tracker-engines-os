@@ -24,6 +24,7 @@ struct Cfg
     uint32_t rampBlocks;   // > 0: parameter rampIdx moves linearly from rampFrom to rampTo over that many blocks (then stays), start != end inside each block
     uint32_t rampIdx;
     float rampFrom, rampTo;
+    float vel[kVoices];   // note velocity 0..1 as the framework applies it to an engine with Volume (gain = Volume x vel), 0 = 1
 };
 alignas(8) uint8_t g_pMem[sizeof(SynthParams)], g_scMem[sizeof(SynthSlotScratch)], g_vMem[kVoices][sizeof(SynthVoice)];
 SynthParams& g_p = *reinterpret_cast<SynthParams*>(g_pMem);
@@ -67,6 +68,10 @@ void run(const plug_ext_synth* x, float* out, uint32_t blocks, const Cfg* cfg)
                 n.note = uint8_t(cfg->note[k]);
                 n.pitch = float(cfg->note[k]);
                 n.velocity = x->volume_param < 0 ? 100.0f / 127.0f : 1.0f;
+                // PLUG_EXT_NOTE (ABI 1.6): the real velocity of this note, as the firmware writes it right before note_on. The engine's
+                // SynthNote.velocity stays what it was (1.0 with a Volume parameter). A host that does not offer it answers NULL here
+                if (plug_ext_note* const nv = static_cast<plug_ext_note*>(const_cast<void*>(g_host->query(PLUG_EXT_NOTE))))
+                    nv->velocity = cfg->vel[k] > 0.0f ? cfg->vel[k] : 1.0f;
                 v = SynthVoice{};
                 memset(v.state, 0, sizeof(v.state));
                 v.slotScratch = &g_sc;
@@ -89,7 +94,8 @@ void run(const plug_ext_synth* x, float* out, uint32_t blocks, const Cfg* cfg)
         for (uint32_t k = 0; k < cfg->voices; k++)
         {
             if (!g_on[k]) continue;
-            const float target = x->volume_param >= 0 ? g_p.end[x->volume_param] : 1.0f;
+            const float vel = cfg->vel[k] > 0.0f ? cfg->vel[k] : 1.0f;
+            const float target = x->volume_param >= 0 ? g_p.end[x->volume_param] * vel : 1.0f;
             const float g0 = g_gain[k];
             g_gain[k] = target;
             if (!x->render(&g_v[k], &g_p, g0, (target - g0) * (1.0f / float(kBlock)), L, R)) g_on[k] = false;

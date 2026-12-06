@@ -102,7 +102,7 @@ const EngineDef kFm4Def = {
     kMacros,
     6,
     6,
-    kMaxVoicesPerInstrument,
+    4, // max_voices: a literal, the plugin host refuses a module over 4 and SDK 1.3.0 made kMaxVoicesPerInstrument 8
     &ot::audio::fm4::engine,
     false,
 };

@@ -73,7 +73,7 @@ def cost_of(code):
 class Run:
     """One loaded engine plus the harness in Unicorn; run() renders one script and returns (audio, instr per block, est per block)."""
 
-    def __init__(self, plg, harness, base=0x1FFF6000, files=None):
+    def __init__(self, plg, harness, base=0x1FFF6000, files=None, note_vel=True):
         """files: None, or a list of int16 arrays: the host then answers query(PLUG_EXT_FILES) (ABI 1.2) with a list of those waves
         (count, name "wNNNN.wav", read_wave), for the user waves of a wavetable engine"""
         uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
@@ -92,6 +92,10 @@ class Run:
         files_ext = E.WORK + 0x1800
         if files is not None:
             uc.mem_write(files_ext, struct.pack("<4I", 16, *[(stubs + 4 * (len(names) + i)) | 1 for i in range(3)]))
+        # PLUG_EXT_NOTE (8, ABI 1.6): a live plug_ext_note { 8, velocity } here, the harness writes the velocity before every note_on as the firmware does.
+        # note_vel False: the host answers NULL (a firmware before 2.1.0), an engine keeps SynthNote.velocity
+        note_ext = E.WORK + 0x1860
+        uc.mem_write(note_ext, struct.pack("<If", 8, 1.0))
         self.files_reads = 0
         self.count = [0, 0]   # instructions, estimated cycles
         self.prev = [0, 0]
@@ -132,6 +136,8 @@ class Run:
                 q = u.reg_read(UC_ARM_REG_R0)
                 if q == 5:   # PLUG_EXT_FILES: NULL as on an ABI 1.1 host unless files were given
                     u.reg_write(UC_ARM_REG_R0, files_ext if files is not None else 0)
+                elif q == 8:   # PLUG_EXT_NOTE: NULL on a host before 2.1.0 (ABI 1.6)
+                    u.reg_write(UC_ARM_REG_R0, note_ext if note_vel else 0)
                 else:
                     u.reg_write(UC_ARM_REG_R0, count[1] & 0xFFFFFFFF)
             elif n == "memset":
@@ -202,7 +208,7 @@ class Run:
             df, mn, mx = struct.unpack("<fff", bytes(uc.mem_read(a + 4, 12)))
             self.params.append((nm, df, mn, mx))
 
-    def run(self, blocks, voices, notes, off_block, over, ramp=None):
+    def run(self, blocks, voices, notes, off_block, over, ramp=None, vel=None):
         """ramp: (param index, from, to, blocks) moves one parameter linearly (start != end inside every block), None = static"""
         uc = self.uc
         cfg = struct.pack("<III4I", voices, off_block, len(over), *(notes + [0] * (4 - len(notes))))
@@ -211,6 +217,7 @@ class Run:
         cfg += struct.pack("<64I", *idx) + struct.pack("<64f", *val)
         rb, ri, rf, rt = (ramp[3], ramp[0], ramp[1], ramp[2]) if ramp else (0, 0, 0.0, 0.0)
         cfg += struct.pack("<IIff", rb, ri, rf, rt)
+        cfg += struct.pack("<4f", *(list(vel) + [0.0] * (4 - len(vel)) if vel else [0.0] * 4))   # note velocity per voice, 0 = 1.0
         uc.mem_write(CFG, cfg)
         uc.mem_write(SDRAM, bytes(blocks * (2 * E.N + 2) * 4))
         self.call(self.runfn, self.ext, SDRAM, blocks, CFG)
