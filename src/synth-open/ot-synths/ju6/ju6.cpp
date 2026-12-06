@@ -26,6 +26,7 @@
 
 #include "audio/bbd_chorus.h"
 #include "audio/dsp.h"
+#include "plug/note_host.h"
 #include "plug/strum_ramp.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
@@ -145,6 +146,8 @@ struct VoiceState {
     // played note), and the strum size in units. rampUnits 0 (no strum, or STRUM_RAMP=0) is a factor of exactly 1.0 for every note.
     uint8_t rampOrd;
     uint8_t rampUnits;
+    // The played note's own velocity byte 1..127 (PLUG_EXT_NOTE, firmware 2.1.0), 0 = the host does not give it: Velocity then follows vel
+    uint8_t velN;
 };
 static_assert(sizeof(VoiceState) <= kSynthVoiceStateBytes, "JU6 voice state");
 
@@ -412,7 +415,8 @@ public:
         }
         latchChord(V, S, p, fresh);   // PARA
         V.pitch = n.pitch;
-        V.vel = clampf(n.velocity, 0.0f, 1.0f);
+        V.vel = clampf(n.velocity, 0.0f, 1.0f);   // 1.0 with the Volume parameter (the host applies the velocity as Volume gain)
+        V.velN = notehost::velocityByte();         // the real velocity for Velocity: without the query (a firmware before 2.1.0) vel keeps the old path
         V.gate = 1;
         V.started = 1;
         // A fresh voice reports full level (the framework must not take it as
@@ -485,7 +489,8 @@ public:
         r.pw = pw0;
         r.dpw = (pw1 - pw0) * n;
         // VCF cutoff: Env (velocity-scaled), LFO, key follow around C4.
-        const float envOct = S.envOct * (1.0f - S.velAmt * (1.0f - V.vel));
+        const float velE = V.velN ? float(V.velN) * (1.0f / 127.0f) : V.vel;   // the host's own float of the velocity byte
+        const float envOct = S.envOct * (1.0f - S.velAmt * (1.0f - velE));
         const float keyOct = S.key * (V.pitch - 60.0f);
         auto stageGain = [&S](float oct) {
             const float hz = clampf(S.cutoff * fastExp2(oct), 8.0f, 0.45f * kSampleRate);

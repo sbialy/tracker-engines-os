@@ -88,6 +88,7 @@ const ParamDef kParams[ot::audio::cstype::kParamCount] = {
     { "Glide Mode", 0.0f, 0.0f, 3.0f, F::kEnum, C::kLinear, kEnum2 },
     { "Glide Time", 0.0f, 0.0f, 3.0f, F::kSec, C::kSteep, nullptr },
     { "Volume", 1.0f, 0.0f, 2.0f, F::kPct, C::kLinear, nullptr },
+    { "Vel Bril", 0.0f, 0.0f, 1.0f, F::kPct, C::kLinear, nullptr },   // 67, appended: Init->Bril on the real velocity
 };
 
 const uint8_t kSec0[] = { 0, 1, 2, 3, 4, 5, 6, 7 };
@@ -97,7 +98,7 @@ const uint8_t kSec3[] = { 22, 23, 24, 25, 26, 27, 28, 29 };
 const uint8_t kSec4[] = { 30, 31, 32, 33, 34, 35, 36, 37, 38 };
 const uint8_t kSec5[] = { 39, 40, 41, 42, 43 };
 const uint8_t kSec6[] = { 44, 45, 46, 47, 48, 49, 50 };
-const uint8_t kSec7[] = { 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61 };
+const uint8_t kSec7[] = { 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 67 };
 const uint8_t kSec8[] = { 62, 63, 64, 65, 66 };
 
 const SectionDef kSections[] = {

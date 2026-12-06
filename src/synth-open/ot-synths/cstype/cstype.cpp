@@ -33,6 +33,7 @@
 #include <cstring>
 
 #include "audio/va_dsp.h"
+#include "plug/note_host.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
 #define CSTYPE_PER_BLOCK __attribute__((optimize("Os")))
@@ -128,6 +129,7 @@ struct VoiceState {
     float rmPh, rmEnv;                  // ring modulator phase, its sweep envelope (1 -> 0)
     uint32_t noise;
     uint8_t gate, started, glide, set;
+    uint8_t velN;                       // the played note's velocity byte 1..127 (PLUG_EXT_NOTE, firmware 2.1.0), 0 = the host does not give it
 };
 static_assert(sizeof(VoiceState) <= kSynthVoiceStateBytes, "CS-Type voice state");
 
@@ -599,7 +601,8 @@ public:
             }
             V.rmEnv = 1.0f;
         }
-        V.vel = clampf(n.velocity, 0.0f, 1.0f);
+        V.vel = clampf(n.velocity, 0.0f, 1.0f);   // 1.0 with the Volume parameter (the host applies the velocity as Volume gain)
+        V.velN = notehost::velocityByte();         // the real velocity for Init->Level and Vel Bril, 0 without the query (a firmware before 2.1.0)
         S.lastPitch = n.pitch;
         S.hasLast = 1;
         V.gate = 1;
@@ -632,7 +635,10 @@ public:
             if (__builtin_fabsf(V.pitch - V.target) < 0.01f) V.pitch = V.target;
         }
         // Velocity: the attack levels (Init -> Bril) and the VCAs (Init -> Level).
-        const float velBril = 1.0f + S.initBril * (V.vel - 1.0f), velLevel = 1.0f + S.initLevel * (V.vel - 1.0f);
+        // Init -> Level and Vel Bril follow the real note velocity (PLUG_EXT_NOTE), Init -> Bril stays on the host's SynthNote.velocity
+        // (1.0 with the Volume parameter, so it has never done anything and keeps its 0.3 default silent). Vel Bril 0 is a factor of exactly 1.
+        const float velE = V.velN ? float(V.velN) * (1.0f / 127.0f) : V.vel;   // the host's own float of the velocity byte
+        const float velBril = (1.0f + S.initBril * (V.vel - 1.0f)) * (1.0f + clampf(p.end[kVelBril], 0.0f, 1.0f) * (velE - 1.0f)), velLevel = 1.0f + S.initLevel * (velE - 1.0f);
         // The pitch at the block start / end: the note, the sub-osc, the Touch vibrato, the Ribbon.
         const float key0 = pitch0 + v.bendStart + S.ribbon, key1 = V.pitch + v.bend + S.ribbon;
         const float pm0 = key0 + S.toVco * S.fn0 + S.aVco * S.touch0 * S.vib0;

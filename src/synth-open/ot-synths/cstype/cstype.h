@@ -40,7 +40,8 @@ enum Param : int {
     kFunction, kSpeed, kToVco, kToVcf, kToVca,                                                    // MOD (51..)
     kTouch, kInitBril, kInitLevelVel, kAfterVco, kAfterVcf, kAfterVca,
     kRibbon, kRibbonRange, kGlideMode, kGlideTime, kVolume,                                       // CTRL (62..66)
-    kParamCount,   // 67
+    kVelBril,      // 67: appended after the released set (stored patches are by index), Init->Bril on the real velocity (PLUG_EXT_NOTE)
+    kParamCount,   // 68
 };
 enum Feet : int { k16 = 0, k8, k4, k2 };
 enum Function : int { kFnSine = 0, kFnSaw, kFnRamp, kFnSquare, kFnNoise };
