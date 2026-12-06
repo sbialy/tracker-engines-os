@@ -26,6 +26,10 @@ Para sounds the Chord from one note as up to four DCOs through the one HPF, VCF,
 and costs about two thirds of four polyphonic voices. The chord is read at every note-on, so a host that writes the step's chord into the Chord
 parameter needs nothing else. The plugin answers PLUG_EXT_CHORD (ABI 1.2), so the paraphony host routes MIDI Chord steps on a Para patch to it. Strum (-63 to 63, 2 ms a unit, + up with the played note first, - down with the top note first, 0 off) starts the notes of a Para chord one after another, each in the block its time falls in (2.9 ms steps), and a Strum FX of the step sets it for that note-on only (`strum_param` of the chord query, id 6). A note that has not started yet is silent, a late DCO starts at saw phase 0.5. Strum 0 renders bit for bit as before. `tools/ju6_para_check.py OLD.plg NEW.plg --base BASE.plg` is the render diff, the chord checks, the Strum 0 identity and the strum timing.
 
+## Velocity (JU6 1.2.0, CS-Type 1.1.0)
+
+On firmware 2.1.0 and later (host query PLUG_EXT_NOTE) the JU6 Velocity parameter and the CS-Type Init->Level parameter follow the real note velocity, from MIDI and from the Volume column of a pattern step. CS-Type has a new last parameter, Vel Bril (default 0, 68 parameters now): velocity scales the brightness. At the defaults and on older firmware the sound is bit identical to the previous versions, saved patches are unchanged.
+
 ## Layout
 
 | Path | What |
