@@ -477,6 +477,59 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
         float crushBitsMemo = -1.0f;
         float crushQuantMemo = 1.0f;
 
+        // psyn2plg: 5 - the loop works on local copies of the voice state and of the params it reads (the float output stores could
+        // alias the members, so GCC reloaded and stored them every sample). Same operations in the same order, so the same bits.
+        const float ampSustainLevel = this->ampSustainLevel;   // psyn2plg: 5
+        const float filterSustainLevel = this->filterSustainLevel;   // psyn2plg: 5
+        const float targetGlideNote = this->targetGlideNote;   // psyn2plg: 5
+        const float sampleTuneSemitones = this->sampleTuneSemitones;   // psyn2plg: 5
+        const float pitchBendSemitones = this->pitchBendSemitones;   // psyn2plg: 5
+        const float filterKeyTrack = this->filterKeyTrack;   // psyn2plg: 5
+        const float driftLfo = this->driftLfo;   // psyn2plg: 5
+        const float filterCutoffHz = this->filterCutoffHz;   // psyn2plg: 5
+        const float railSag = this->railSag;   // psyn2plg: 5
+        const float tapeDust = this->tapeDust;   // psyn2plg: 5
+        const float bitSrCrush = this->bitSrCrush;   // psyn2plg: 5
+        AdsrStage ampEnvStage = this->ampEnvStage;   // psyn2plg: 5
+        float ampEnv = this->ampEnv;   // psyn2plg: 5
+        AdsrStage filterEnvStage = this->filterEnvStage;   // psyn2plg: 5
+        float filterEnv = this->filterEnv;   // psyn2plg: 5
+        float currentGlideNote = this->currentGlideNote;   // psyn2plg: 5
+        float wowPhaseA = this->wowPhaseA;   // psyn2plg: 5
+        float wowPhaseB = this->wowPhaseB;   // psyn2plg: 5
+        float flutterPhase = this->flutterPhase;   // psyn2plg: 5
+        float driftPhase = this->driftPhase;   // psyn2plg: 5
+        float sampleFrac = this->sampleFrac;   // psyn2plg: 5
+        uint32_t sampleFrameIdx = this->sampleFrameIdx;   // psyn2plg: 5
+        float fallbackPhaseA = this->fallbackPhaseA;   // psyn2plg: 5
+        float fallbackPhaseB = this->fallbackPhaseB;   // psyn2plg: 5
+        float fallbackSubPhase = this->fallbackSubPhase;   // psyn2plg: 5
+        float subOscPhase = this->subOscPhase;   // psyn2plg: 5
+        float slewState = this->slewState;   // psyn2plg: 5
+        float dcPrevIn = this->dcPrevIn;   // psyn2plg: 5
+        float dcPrevOut = this->dcPrevOut;   // psyn2plg: 5
+        float sagEnv = this->sagEnv;   // psyn2plg: 5
+        float skS1 = this->skS1;   // psyn2plg: 5
+        float skS2 = this->skS2;   // psyn2plg: 5
+        float dustPopEnv = this->dustPopEnv;   // psyn2plg: 5
+        float dustPopSign = this->dustPopSign;   // psyn2plg: 5
+        int crushHoldCounter = this->crushHoldCounter;   // psyn2plg: 5
+        float crushHeldSample = this->crushHeldSample;   // psyn2plg: 5
+        uint32_t noiseState = this->noiseState;   // psyn2plg: 5
+        auto nextNoiseU32 = [&noiseState]() -> uint32_t   // psyn2plg: 5 - the member xorshift32 on the local state
+        {
+            uint32_t x = noiseState;
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            noiseState = x;
+            return x;
+        };
+        auto nextNoiseFloat = [&nextNoiseU32]() -> float   // psyn2plg: 5
+        {
+            return static_cast<float>(static_cast<int32_t>(nextNoiseU32())) * (1.0f / 2147483648.0f);
+        };
+
         for (size_t i = 0; i < outLeft.size(); ++i)
         {
             // -----------------------------------------------------------------
@@ -808,6 +861,32 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             lastGraphSamples[i] = monoSample;
 #endif
         }
+        this->ampEnvStage = ampEnvStage;   // psyn2plg: 5
+        this->ampEnv = ampEnv;   // psyn2plg: 5
+        this->filterEnvStage = filterEnvStage;   // psyn2plg: 5
+        this->filterEnv = filterEnv;   // psyn2plg: 5
+        this->currentGlideNote = currentGlideNote;   // psyn2plg: 5
+        this->wowPhaseA = wowPhaseA;   // psyn2plg: 5
+        this->wowPhaseB = wowPhaseB;   // psyn2plg: 5
+        this->flutterPhase = flutterPhase;   // psyn2plg: 5
+        this->driftPhase = driftPhase;   // psyn2plg: 5
+        this->sampleFrac = sampleFrac;   // psyn2plg: 5
+        this->sampleFrameIdx = sampleFrameIdx;   // psyn2plg: 5
+        this->fallbackPhaseA = fallbackPhaseA;   // psyn2plg: 5
+        this->fallbackPhaseB = fallbackPhaseB;   // psyn2plg: 5
+        this->fallbackSubPhase = fallbackSubPhase;   // psyn2plg: 5
+        this->subOscPhase = subOscPhase;   // psyn2plg: 5
+        this->slewState = slewState;   // psyn2plg: 5
+        this->dcPrevIn = dcPrevIn;   // psyn2plg: 5
+        this->dcPrevOut = dcPrevOut;   // psyn2plg: 5
+        this->sagEnv = sagEnv;   // psyn2plg: 5
+        this->skS1 = skS1;   // psyn2plg: 5
+        this->skS2 = skS2;   // psyn2plg: 5
+        this->dustPopEnv = dustPopEnv;   // psyn2plg: 5
+        this->dustPopSign = dustPopSign;   // psyn2plg: 5
+        this->crushHoldCounter = crushHoldCounter;   // psyn2plg: 5
+        this->crushHeldSample = crushHeldSample;   // psyn2plg: 5
+        this->noiseState = noiseState;   // psyn2plg: 5
     }
 
     void renderVoiceAudio(const InstrumentVoiceContext& ctx,
