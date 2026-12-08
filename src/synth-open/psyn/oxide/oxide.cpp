@@ -15,6 +15,7 @@
 // Lossy levers (round 5b, user decision 2026-12-08) trade bit identity for CPU. Each one is scored with the sound-match log-mel
 // loss against the bit identical build and can be switched off on its own:
 //   L1. The build contracts a * b + c into fused multiply-adds (engines.json "extra": "-ffp-contract=fast", drop it to switch off).
+//   L2. Bit / SR Crush multiplies by a memoized 1 / quantSteps instead of dividing (OXIDE_LOSSY_L2=0 switches it off).
 /**
  * OXIDE — Open-Source Sample-Slot Reference Synth Plugin (.psyn)
  *
@@ -50,6 +51,10 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+
+#ifndef OXIDE_LOSSY_L2
+#define OXIDE_LOSSY_L2 1   // psyn2plg: L2
+#endif
 
 namespace polysynth
 {
@@ -490,6 +495,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
         // holds). Same function of the same bits, so the same result.
         float crushBitsMemo = -1.0f;
         float crushQuantMemo = 1.0f;
+        float crushInvQuantMemo = 1.0f;   // psyn2plg: L2
 
         // psyn2plg: 5 - the loop works on local copies of the voice state and of the params it reads (the float output stores could
         // alias the members, so GCC reloaded and stored them every sample). Same operations in the same order, so the same bits.
@@ -871,9 +877,14 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
                     {
                         crushBitsMemo = bits;
                         crushQuantMemo = fastPow2(bits - 1.0f);
+                        crushInvQuantMemo = 1.0f / crushQuantMemo;   // psyn2plg: L2
                     }
                     const float quantSteps = crushQuantMemo;   // psyn2plg: 4
+#if OXIDE_LOSSY_L2
+                    crushHeldSample = psyn2plg::roundExact(postStage * quantSteps) * crushInvQuantMemo;   // psyn2plg: L2
+#else
                     crushHeldSample = psyn2plg::roundExact(postStage * quantSteps) / quantSteps;   // psyn2plg: 1
+#endif
                 }
                 postStage = crushHeldSample;
             }
