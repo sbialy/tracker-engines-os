@@ -234,6 +234,11 @@ inline float interpolateHermite4(const sample_store_t* data,
     return ((c3 * t + c2) * t + c1) * t + c0;
 }
 
+// psyn2plg: 6 - flag bits of the specialised sample loop
+constexpr uint32_t kOxSub = 1u, kOxRing = 2u, kOxNoise = 4u, kOxSlew = 8u, kOxSag = 16u, kOxDust = 32u, kOxCrush = 64u,
+                   kOxSample = 128u, kOxGeneric = 0xFFFFFFFFu;
+constexpr uint32_t kOxDefaultMask = kOxSlew | kOxSag | kOxDust | kOxCrush;
+
 /// Compute 1-pole exponential envelope coefficient from time in seconds (to ~99.3% target).
 inline float timeToExpCoeff(float timeSec, float sampleRate)
 {
@@ -534,6 +539,20 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             return static_cast<float>(static_cast<int32_t>(nextNoiseU32())) * (1.0f / 2147483648.0f);
         };
 
+        // psyn2plg: 6 - the sample loop is instantiated per flag mask: kOxGeneric reads the runtime flags (every patch), the
+        // listed masks fold them to constants so their branches drop out of the loop. Same operations in the same order, so the
+        // same bits.
+        auto sampleLoop = [&]<uint32_t kMask>() __attribute__((always_inline))   // psyn2plg: 6
+        {
+        constexpr bool kGen = (kMask == kOxGeneric);
+        const bool fSub = kGen ? subActive : (kMask & kOxSub) != 0u;
+        const bool fRing = kGen ? ringActive : (kMask & kOxRing) != 0u;
+        const bool fNoise = kGen ? preNoiseActive : (kMask & kOxNoise) != 0u;
+        const bool fSlew = kGen ? slewActive : (kMask & kOxSlew) != 0u;
+        const bool fSag = kGen ? (railSag > 0.01f) : (kMask & kOxSag) != 0u;
+        const bool fDust = kGen ? dustActive : (kMask & kOxDust) != 0u;
+        const bool fCrush = kGen ? crushActive : (kMask & kOxCrush) != 0u;
+        const bool fSample = kGen ? (sampleData != nullptr) : (kMask & kOxSample) != 0u;
         for (size_t i = 0; i < outLeft.size(); ++i)
         {
             // -----------------------------------------------------------------
@@ -676,7 +695,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             // 4. Sample Slot 4-Point Hermite Playback (with Internal Fallback)
             // -----------------------------------------------------------------
             float rawSig = 0.0f;
-            if (sampleData != nullptr)
+            if (fSample)   // psyn2plg: 6
             {
                 rawSig = interpolateHermite4(
                   sampleData, numFrames, sampleChannels, sampleFrameIdx, sampleFrac);
@@ -715,14 +734,14 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             // -----------------------------------------------------------------
             // 5. Sub-Octave / Ring-Modulator & Pre-Filter Noise Injection
             // -----------------------------------------------------------------
-            if (subActive || ringActive)
+            if (fSub || fRing)   // psyn2plg: 6
             {
                 subOscPhase += (noteFreq * 0.5f) * invSr;
                 if (subOscPhase >= 1.0f) subOscPhase -= 1.0f;
 
                 // Soft-edged sub square (warm bass fundamental + odd grit)
                 const float subSquare = (subOscPhase < 0.5f) ? 0.85f : -0.85f;
-                if (subActive)
+                if (fSub)   // psyn2plg: 6
                 {
                     rawSig = rawSig * (1.0f - 0.35f * subAmount) + subSquare * (0.75f * subAmount);
                 }
@@ -733,7 +752,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
                 }
             }
 
-            if (preNoiseActive)
+            if (fNoise)   // psyn2plg: 6
             {
                 rawSig += nextNoiseFloat() * preNoiseGain;
             }
@@ -742,7 +761,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             // 6. Tape Bias (Nonlinear Slew-Rate Limiter)
             // -----------------------------------------------------------------
             float biasedSig = rawSig;
-            if (slewActive)
+            if (fSlew)   // psyn2plg: 6
             {
                 const float delta = rawSig - slewState;
                 if (delta > maxSlewPerSample)
@@ -803,7 +822,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             const float bpOut = (y1 - y2) * 1.75f;
             float filtered = lpOut * morphLp + bpOut * morphBp;
 
-            if (railSag > 0.01f)
+            if (fSag)   // psyn2plg: 6
             {
                 filtered /= (1.0f + sagEnv * railSag * 0.45f);
             }
@@ -816,7 +835,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
             const float tailFactor = 1.0f - ampEnv;
             float postStage = filtered;
 
-            if (dustActive)
+            if (fDust)   // psyn2plg: 6
             {
                 const float effDust = tapeDust * (0.25f + 0.75f * tailFactor);
                 const uint32_t rnd = nextNoiseU32();
@@ -834,7 +853,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
                 postStage += hiss + pop;
             }
 
-            if (crushActive)
+            if (fCrush)   // psyn2plg: 6
             {
                 const float effCrush = bitSrCrush * (0.25f + 0.75f * tailFactor);
                 const int decimateFactor = 1 + static_cast<int>(effCrush * effCrush * 20.0f);
@@ -864,6 +883,18 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
 #ifndef PSYN2PLG_NO_GRAPH   // psyn2plg: 2
             lastGraphSamples[i] = monoSample;
 #endif
+        }
+        };
+        const uint32_t oxMask = (subActive ? kOxSub : 0u) | (ringActive ? kOxRing : 0u) | (preNoiseActive ? kOxNoise : 0u) |   // psyn2plg: 6
+                                (slewActive ? kOxSlew : 0u) | (railSag > 0.01f ? kOxSag : 0u) | (dustActive ? kOxDust : 0u) |
+                                (crushActive ? kOxCrush : 0u) | (sampleData != nullptr ? kOxSample : 0u);
+        if (oxMask == kOxDefaultMask)   // psyn2plg: 6 - the default patch: Bias, Rail Sag, Dust and Crush on, the rest off
+        {
+            sampleLoop.template operator()<kOxDefaultMask>();
+        }
+        else
+        {
+            sampleLoop.template operator()<kOxGeneric>();
         }
         this->ampEnvStage = ampEnvStage;   // psyn2plg: 5
         this->ampEnv = ampEnv;   // psyn2plg: 5
