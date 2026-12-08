@@ -482,7 +482,32 @@ using Param = Patch::Metadata::Param;
 // tracker-ce SynthVoiceSDK.h fastSine, rounding through roundExact (bit identical to __builtin_roundf)
 inline float fastSine(float phase)
 {
-    float t = phase - psyn2plg::roundExact(phase);
+    // psyn2plg: phase - roundExact(phase) without the round: d = phase - trunc(phase) is exact, and so are d - 1 / d + 1 (the
+    // same values as phase - (trunc +- 1)). d + 0.0f turns the -0 of a -0 phase into the +0 the sign-fixed round gives. The
+    // |phase| >= 2^23 / inf / NaN check reads the exponent field (>= 150) instead of two float compares. Same bits for every input.
+    float t;
+    uint32_t pb;
+    __builtin_memcpy(&pb, &phase, 4);
+    if (((pb >> 23) & 0xffu) >= 150u)
+    {
+        t = phase - phase;
+    }
+    else
+    {
+        const float d = phase - static_cast<float>(static_cast<int32_t>(phase));
+        if (d >= 0.5f)
+        {
+            t = d - 1.0f;
+        }
+        else if (d <= -0.5f)
+        {
+            t = d + 1.0f;
+        }
+        else
+        {
+            t = d + 0.0f;
+        }
+    }
     if (t > 0.25f)
     {
         t = 0.5f - t;
