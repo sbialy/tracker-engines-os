@@ -14,7 +14,8 @@
 //   6. The sample loop is specialised for the default and the heavy flag mask, with a generic fallback (round 5, bit identical).
 // Lossy levers (round 5b, user decision 2026-12-08) trade bit identity for CPU. Each one is scored with the sound-match log-mel
 // loss against the bit identical build and can be switched off on its own:
-//   L1. The build contracts a * b + c into fused multiply-adds (engines.json "extra": "-ffp-contract=fast", drop it to switch off).
+//   L1. (dropped in round 6) fused multiply-adds via engines.json "extra": "-ffp-contract=fast" cost CPU on the M4, the build stays
+//       with "extra": "" and the default -ffp-contract=off.
 //   L2. Bit / SR Crush multiplies by a memoized 1 / quantSteps instead of dividing (OXIDE_LOSSY_L2=0 switches it off).
 //   L3. Rail Sag divides once per control step and multiplies per sample, the gain lags sagEnv by up to one step (OXIDE_LOSSY_L3=0).
 //   L4. fastTanh replaces its divide by a bit trick reciprocal estimate plus two Newton steps, relative error under 7e-6 on its
