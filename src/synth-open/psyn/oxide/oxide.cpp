@@ -472,6 +472,11 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
         float gainL = 0.7071f;
         float gainR = 0.7071f;
 
+        // psyn2plg: 4 - Crush quantSteps memo: fastPow2(bits - 1) is recomputed only when bits changes (it is constant while ampEnv
+        // holds). Same function of the same bits, so the same result.
+        float crushBitsMemo = -1.0f;
+        float crushQuantMemo = 1.0f;
+
         for (size_t i = 0; i < outLeft.size(); ++i)
         {
             // -----------------------------------------------------------------
@@ -781,7 +786,12 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
                 {
                     crushHoldCounter = 0;
                     const float bits = std::clamp(13.0f - effCrush * 9.8f, 3.0f, 13.0f);
-                    const float quantSteps = fastPow2(bits - 1.0f);
+                    if (bits != crushBitsMemo)   // psyn2plg: 4
+                    {
+                        crushBitsMemo = bits;
+                        crushQuantMemo = fastPow2(bits - 1.0f);
+                    }
+                    const float quantSteps = crushQuantMemo;   // psyn2plg: 4
                     crushHeldSample = psyn2plg::roundExact(postStage * quantSteps) / quantSteps;   // psyn2plg: 1
                 }
                 postStage = crushHeldSample;
