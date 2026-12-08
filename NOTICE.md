@@ -54,3 +54,14 @@ this file and the licence texts in `licenses/` (the build copies the ones a modu
   headers, text in `licenses/LICENSE-PolyendTracker-CE.txt`. fmt is MIT (Copyright (c) 2012 - present, Victor Zverovich), constexpr-string MIT
   (Copyright (c) 2019 Marek Bogusovsky), tiny optional and the boost headers the Boost Software License 1.0 (the headers carry their notices).
   These are headers only: the plugin contains the code of the few templates it instantiates.
+
+## 6. Polyend Tracker Community Edition OXIDE voice and SDK parts (psyn2plg)
+
+* **Location**: `src/synth-open/psyn/oxide/oxide.cpp` is tracker-ce `synth-plugin-sdk/engines/oxide.cpp` (origin/main 843ddd58) with three
+  changes listed at its top (Bit / SR Crush rounding through an exact inline `roundf`, the debug graph buffer left out, the sample slot reads
+  nothing on ABI 1.6). `src/synth-open/psyn2plg/include/PolySynth/sdk/SynthVoiceSDK.h` carries copies of tracker-ce `CustomSynthVoice`,
+  `fastSine` and `fastPow2` (95333a08) and declarations that follow the CE SDK, `src/synth-open/psyn2plg/include/psyn/psyn_random.h` is the
+  tracker-ce file unchanged. The upstream OXIDE patches and WAV files are not part of this repository or of the plugin.
+* **License**: the Polyend Tracker Community Edition License (MIT with a Wholesale Commercial Clone Restriction), Copyright (c) 2020-2026
+  Polyend Sp. z o.o. and Polyend Tracker Community Edition Contributors, text in `licenses/LICENSE-PolyendTracker-CE.txt`. The rest of
+  `psyn2plg/` (the engine adapter, the metadata generator, the libc helpers) is tracker-ff code under MIT (`LICENSE`).

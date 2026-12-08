@@ -263,10 +263,41 @@
     "plug/synth/chip_libc.cpp"
    ],
    "def_has_dsp": true
+  },
+  {
+   "id": "oxide",
+   "name": "OXIDE",
+   "wrapper": "plug/synth/oxide_plug.cpp",
+   "def": "engine_oxide.cpp",
+   "dsp": "psyn/oxide/oxide.cpp",
+   "opt": "engines",
+   "extra": "",
+   "inc": [
+    "psyn2plg"
+   ],
+   "defs": "-iquote psyn2plg/include -DPSYN2PLG_PARAM_COUNT=29 -DPSYN2PLG_NO_GRAPH",
+   "support": [
+    "psyn2plg/psyn2plg_libc.cpp"
+   ],
+   "stored": 25,
+   "patch": 145,
+   "type": 145,
+   "version": "1.0.0",
+   "min_firmware": "2.1.0",
+   "logo": "OXIDE",
+   "visibility": "public",
+   "licence": "Polyend CE",
+   "licence_files": [
+    "licenses/LICENSE-PolyendTracker-CE.txt"
+   ],
+   "notice": "tracker-ce-oxide",
+   "wasm": false,
+   "plg_licence": "Polyend CE"
   }
  ],
  "notices": {
   "ot-synths": "Copied from opentracker-synths (https://github.com/opentracker-fw/opentracker-synths, modules/{module}, commit eb150a5f741b). Copyright (c) 2026 Marcin Spoczynski. MIT licence, text in LICENSE-OpenTracker-synths-MIT.txt. Not modified except a two line notice. Compiled against the OpenTracker 3.x headers (Apache License 2.0, text in LICENSE-OpenTracker-Apache-2.0.txt). The parameter metadata (engine_{module}.cpp) and the default macros are this project's own.",
-  "polyend-chip": "Polyend's open Chiptune voice (core/synth/engines/ChiptuneSynthVoice.cpp of tracker-ff, from Polyend Tracker Community Edition) behind the PolySynth shim of tracker-ff (engine_chip.cpp, which follows the voice's createMetadata for the parameter table). Polyend Tracker Community Edition License (MIT with a Wholesale Commercial Clone Restriction), Copyright (c) 2020-2026 Polyend Sp. z o.o. and contributors, text in LICENSE-PolyendTracker-CE.txt. Compiled against the PolySynth headers and the fmt, boost, tiny and constexpr-string headers of tracker-ff util/3rdparty (licences in tracker-ff NOTICE.md section 16). Voice source built from src/synth-open/chip_voice.cpp: tracker-ff's file with the FEATURE_SYNTH_OPEN hooks, its render loop restructured for speed with the same output bit for bit."
+  "polyend-chip": "Polyend's open Chiptune voice (core/synth/engines/ChiptuneSynthVoice.cpp of tracker-ff, from Polyend Tracker Community Edition) behind the PolySynth shim of tracker-ff (engine_chip.cpp, which follows the voice's createMetadata for the parameter table). Polyend Tracker Community Edition License (MIT with a Wholesale Commercial Clone Restriction), Copyright (c) 2020-2026 Polyend Sp. z o.o. and contributors, text in LICENSE-PolyendTracker-CE.txt. Compiled against the PolySynth headers and the fmt, boost, tiny and constexpr-string headers of tracker-ff util/3rdparty (licences in tracker-ff NOTICE.md section 16). Voice source built from src/synth-open/chip_voice.cpp: tracker-ff's file with the FEATURE_SYNTH_OPEN hooks, its render loop restructured for speed with the same output bit for bit.",
+  "tracker-ce-oxide": "OXIDE, tracker-ce synth-plugin-sdk/engines/oxide.cpp (origin/main 843ddd58), Polyend Tracker Community Edition License (MIT with a Wholesale Commercial Clone Restriction), Copyright (c) 2020-2026 Polyend Sp. z o.o. and Polyend Tracker Community Edition Contributors, text in LICENSE-PolyendTracker-CE.txt. Built through this project's psyn2plg shim (src/synth-open/psyn2plg, whose CustomSynthVoice, fastSine and fastPow2 are copied from the same SDK under the same licence, psyn_random.h unchanged). Three marked port changes in the source: an inline exact roundf in Bit / SR Crush, no renderGraph buffer, no sample slot (the internal tape oscillator plays). The upstream OXIDE patches and WAVs are not included."
  }
 }

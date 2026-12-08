@@ -11,6 +11,7 @@ synth-open/engine_eight.cpp
 synth-open/engine_fm4.cpp
 synth-open/engine_hand.cpp
 synth-open/engine_ju6.cpp
+synth-open/engine_oxide.cpp
 synth-open/engine_ttype.cpp
 synth-open/ot-synths/arc/arc.cpp
 synth-open/ot-synths/arc/arc.h
@@ -44,4 +45,14 @@ synth-open/plug/synth/eight_plug.cpp
 synth-open/plug/synth/fm4_plug.cpp
 synth-open/plug/synth/hand_plug.cpp
 synth-open/plug/synth/ju6_plug.cpp
+synth-open/plug/synth/oxide_plug.cpp
 synth-open/plug/synth/ttype_plug.cpp
+synth-open/psyn/oxide/oxide.cpp
+synth-open/psyn/oxide/oxide_meta.h
+synth-open/psyn2plg/gen_meta.py
+synth-open/psyn2plg/include/PolySynth/sdk/SynthVoiceSDK.h
+synth-open/psyn2plg/include/psyn/psyn_cpp_bridge.h
+synth-open/psyn2plg/include/psyn/psyn_random.h
+synth-open/psyn2plg/psyn2plg_engine.h
+synth-open/psyn2plg/psyn2plg_gen.h
+synth-open/psyn2plg/psyn2plg_libc.cpp
