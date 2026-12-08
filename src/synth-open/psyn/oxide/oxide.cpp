@@ -238,6 +238,7 @@ inline float interpolateHermite4(const sample_store_t* data,
 constexpr uint32_t kOxSub = 1u, kOxRing = 2u, kOxNoise = 4u, kOxSlew = 8u, kOxSag = 16u, kOxDust = 32u, kOxCrush = 64u,
                    kOxSample = 128u, kOxGeneric = 0xFFFFFFFFu;
 constexpr uint32_t kOxDefaultMask = kOxSlew | kOxSag | kOxDust | kOxCrush;
+constexpr uint32_t kOxHeavyMask = kOxDefaultMask | kOxSub | kOxNoise;
 
 /// Compute 1-pole exponential envelope coefficient from time in seconds (to ~99.3% target).
 inline float timeToExpCoeff(float timeSec, float sampleRate)
@@ -891,6 +892,10 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
         if (oxMask == kOxDefaultMask)   // psyn2plg: 6 - the default patch: Bias, Rail Sag, Dust and Crush on, the rest off
         {
             sampleLoop.template operator()<kOxDefaultMask>();
+        }
+        else if (oxMask == kOxHeavyMask)   // psyn2plg: 6 - the heaviest patch: the default set plus Sub and Pre Noise
+        {
+            sampleLoop.template operator()<kOxHeavyMask>();
         }
         else
         {
