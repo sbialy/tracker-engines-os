@@ -62,7 +62,9 @@ namespace psyn2plg
 // NaN are returned as they are). Inline, so the M4 never calls libm for it.
 inline float roundExact(float x)
 {
-    if (!(x < 8388608.0f && x > -8388608.0f))
+    uint32_t xe;   // psyn2plg: |x| >= 2^23, inf and NaN read off the exponent field (>= 150), one int compare instead of two float ones
+    __builtin_memcpy(&xe, &x, 4);
+    if (((xe >> 23) & 0xffu) >= 150u)
     {
         return x;
     }
@@ -88,7 +90,9 @@ inline float roundExact(float x)
 // floorf, exact for every float (|x| >= 2^23, inf and NaN as they are, -0 stays -0)
 inline float floorExact(float x)
 {
-    if (!(x < 8388608.0f && x > -8388608.0f))
+    uint32_t xe;   // psyn2plg: |x| >= 2^23, inf and NaN read off the exponent field (>= 150), one int compare instead of two float ones
+    __builtin_memcpy(&xe, &x, 4);
+    if (((xe >> 23) & 0xffu) >= 150u)
     {
         return x;
     }
