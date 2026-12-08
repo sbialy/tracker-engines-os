@@ -17,6 +17,8 @@
 //   L1. The build contracts a * b + c into fused multiply-adds (engines.json "extra": "-ffp-contract=fast", drop it to switch off).
 //   L2. Bit / SR Crush multiplies by a memoized 1 / quantSteps instead of dividing (OXIDE_LOSSY_L2=0 switches it off).
 //   L3. Rail Sag divides once per control step and multiplies per sample, the gain lags sagEnv by up to one step (OXIDE_LOSSY_L3=0).
+//   L4. fastTanh replaces its divide by a bit trick reciprocal estimate plus two Newton steps, relative error under 7e-6 on its
+//       denominator range [27, 108] (OXIDE_LOSSY_L4=0).
 /**
  * OXIDE — Open-Source Sample-Slot Reference Synth Plugin (.psyn)
  *
@@ -58,6 +60,9 @@
 #endif
 #ifndef OXIDE_LOSSY_L3
 #define OXIDE_LOSSY_L3 1   // psyn2plg: L3
+#endif
+#ifndef OXIDE_LOSSY_L4
+#define OXIDE_LOSSY_L4 1   // psyn2plg: L4
 #endif
 
 namespace polysynth
@@ -133,7 +138,15 @@ inline float fastTanh(float x)
 {
     const float xc = std::clamp(x, -3.0f, 3.0f);
     const float x2 = xc * xc;
+#if OXIDE_LOSSY_L4
+    const float den = 27.0f + 9.0f * x2;   // psyn2plg: L4
+    float r = __builtin_bit_cast(float, 0x7EF311C3u - __builtin_bit_cast(uint32_t, den));
+    r = r * (2.0f - den * r);
+    r = r * (2.0f - den * r);
+    return xc * (27.0f + x2) * r;
+#else
     return xc * (27.0f + x2) / (27.0f + 9.0f * x2);
+#endif
 }
 
 /// Asymmetric preamp soft-clipper introducing warm even-order harmonics like an
