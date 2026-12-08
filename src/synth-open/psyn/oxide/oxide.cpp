@@ -16,6 +16,7 @@
 // loss against the bit identical build and can be switched off on its own:
 //   L1. The build contracts a * b + c into fused multiply-adds (engines.json "extra": "-ffp-contract=fast", drop it to switch off).
 //   L2. Bit / SR Crush multiplies by a memoized 1 / quantSteps instead of dividing (OXIDE_LOSSY_L2=0 switches it off).
+//   L3. Rail Sag divides once per control step and multiplies per sample, the gain lags sagEnv by up to one step (OXIDE_LOSSY_L3=0).
 /**
  * OXIDE — Open-Source Sample-Slot Reference Synth Plugin (.psyn)
  *
@@ -54,6 +55,9 @@
 
 #ifndef OXIDE_LOSSY_L2
 #define OXIDE_LOSSY_L2 1   // psyn2plg: L2
+#endif
+#ifndef OXIDE_LOSSY_L3
+#define OXIDE_LOSSY_L3 1   // psyn2plg: L3
 #endif
 
 namespace polysynth
@@ -529,6 +533,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
         float dcPrevIn = this->dcPrevIn;   // psyn2plg: 5
         float dcPrevOut = this->dcPrevOut;   // psyn2plg: 5
         float sagEnv = this->sagEnv;   // psyn2plg: 5
+        float sagGain = 1.0f;   // psyn2plg: L3
         float skS1 = this->skS1;   // psyn2plg: 5
         float skS2 = this->skS2;   // psyn2plg: 5
         float dustPopEnv = this->dustPopEnv;   // psyn2plg: 5
@@ -700,6 +705,9 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
                   std::clamp(voicePanBase + driftSig * driftLfo * 0.35f, -0.65f, 0.65f);
                 gainL = 0.7071f * (1.0f - pan * 0.5f);
                 gainR = 0.7071f * (1.0f + pan * 0.5f);
+#if OXIDE_LOSSY_L3
+                if (fSag) sagGain = 1.0f / (1.0f + sagEnv * railSag * 0.45f);   // psyn2plg: L3
+#endif
             }
 
             // -----------------------------------------------------------------
@@ -835,7 +843,11 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
 
             if (fSag)   // psyn2plg: 6
             {
+#if OXIDE_LOSSY_L3
+                filtered *= sagGain;   // psyn2plg: L3
+#else
                 filtered /= (1.0f + sagEnv * railSag * 0.45f);
+#endif
             }
 
             // -----------------------------------------------------------------
