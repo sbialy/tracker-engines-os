@@ -499,7 +499,15 @@ inline float fastSine(float phase)
 inline float fastPow2(float x)
 {
     x = std::clamp(x, -126.0f, 127.0f);
-    const float whole = psyn2plg::floorExact(x);
+    // psyn2plg: x is in [-126, 127] here (or NaN), so floorExact's |x| >= 2^23 check is dead: floor through the int directly. Same
+    // whole and same f for every input (a -0 whole only differs in the sign of a zero f, which 1 + f * (...) drops), cheaper on FPv4.
+    int32_t wi = static_cast<int32_t>(x);
+    float whole = static_cast<float>(wi);
+    if (whole > x)
+    {
+        whole -= 1.0f;
+        wi -= 1;
+    }
     const float f = x - whole;
     const float mantissa =
       1.0f + f * (0.69315249f +
@@ -508,7 +516,7 @@ inline float fastPow2(float x)
     {
         uint32_t bits;
         float value;
-    } scale = { static_cast<uint32_t>(static_cast<int32_t>(whole) + 127) << 23 };
+    } scale = { static_cast<uint32_t>(wi + 127) << 23 };   // psyn2plg: wi == (int32_t)whole
     return mantissa * scale.value;
 }
 
