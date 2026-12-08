@@ -20,7 +20,8 @@
 //   L3. Rail Sag divides once per control step and multiplies per sample, the gain lags sagEnv by up to one step (OXIDE_LOSSY_L3=0).
 //   L4. fastTanh replaces its divide by a bit trick reciprocal estimate plus two Newton steps, relative error under 7e-6 on its
 //       denominator range [27, 108] (OXIDE_LOSSY_L4=0).
-//   L5. The control rate (wow, flutter, drift, pitch, cutoff, pan, sag gain) runs every 16 samples instead of 8 (OXIDE_LOSSY_L5=0).
+//   L5. The control rate (wow, flutter, drift, pitch, cutoff, pan, sag gain) runs every 16 samples instead of 8 while Resonance
+//       is at or below OXIDE_L5_RES_MAX (0.5), chosen per block (round 6). OXIDE_LOSSY_L5=0 switches it off.
 /**
  * OXIDE — Open-Source Sample-Slot Reference Synth Plugin (.psyn)
  *
@@ -68,6 +69,9 @@
 #endif
 #ifndef OXIDE_LOSSY_L5
 #define OXIDE_LOSSY_L5 1   // psyn2plg: L5
+#endif
+#ifndef OXIDE_L5_RES_MAX
+#define OXIDE_L5_RES_MAX 0.5f   // psyn2plg: L5, Resonance above this keeps the 8 sample control step
 #endif
 
 namespace polysynth
@@ -453,11 +457,13 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
 
         // Dual-rate tape Wow & Flutter phase increments (updated every 8 samples = ~5.5 kHz)
 #if OXIDE_LOSSY_L5
-        constexpr uint32_t kCtrlMask = 15u;   // psyn2plg: L5
+        // psyn2plg: L5, chosen per block. 128 sample blocks are a multiple of 16, so both steps tick at i == 0 and a switch at
+        // the crossover keeps every phase continuous.
+        const uint32_t kCtrlMask = (filterResonance > OXIDE_L5_RES_MAX) ? 7u : 15u;
 #else
         constexpr uint32_t kCtrlMask = 7u;
 #endif
-        constexpr float kCtrlStep = float(kCtrlMask + 1u);   // psyn2plg: L5
+        const float kCtrlStep = float(kCtrlMask + 1u);   // psyn2plg: L5
         const float ctrlDt = kCtrlStep * invSr;
         const float wowIncA = 0.43f * ctrlDt;
         const float wowIncB = 0.71f * ctrlDt;
