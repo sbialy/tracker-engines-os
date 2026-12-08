@@ -19,6 +19,7 @@
 //   L3. Rail Sag divides once per control step and multiplies per sample, the gain lags sagEnv by up to one step (OXIDE_LOSSY_L3=0).
 //   L4. fastTanh replaces its divide by a bit trick reciprocal estimate plus two Newton steps, relative error under 7e-6 on its
 //       denominator range [27, 108] (OXIDE_LOSSY_L4=0).
+//   L5. The control rate (wow, flutter, drift, pitch, cutoff, pan, sag gain) runs every 16 samples instead of 8 (OXIDE_LOSSY_L5=0).
 /**
  * OXIDE — Open-Source Sample-Slot Reference Synth Plugin (.psyn)
  *
@@ -63,6 +64,9 @@
 #endif
 #ifndef OXIDE_LOSSY_L4
 #define OXIDE_LOSSY_L4 1   // psyn2plg: L4
+#endif
+#ifndef OXIDE_LOSSY_L5
+#define OXIDE_LOSSY_L5 1   // psyn2plg: L5
 #endif
 
 namespace polysynth
@@ -447,7 +451,12 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
           (glideTimeSec > 0.001f) ? timeToExpCoeff(glideTimeSec, sr) : 1.0f;
 
         // Dual-rate tape Wow & Flutter phase increments (updated every 8 samples = ~5.5 kHz)
-        constexpr float kCtrlStep = 8.0f;
+#if OXIDE_LOSSY_L5
+        constexpr uint32_t kCtrlMask = 15u;   // psyn2plg: L5
+#else
+        constexpr uint32_t kCtrlMask = 7u;
+#endif
+        constexpr float kCtrlStep = float(kCtrlMask + 1u);   // psyn2plg: L5
         const float ctrlDt = kCtrlStep * invSr;
         const float wowIncA = 0.43f * ctrlDt;
         const float wowIncB = 0.71f * ctrlDt;
@@ -677,7 +686,7 @@ class OxideSynthVoice : public sdk::CustomSynthVoice<OxideSynthVoice, OxideParam
                 currentGlideNote = targetGlideNote;
             }
 
-            if ((i & 7u) == 0u)
+            if ((i & kCtrlMask) == 0u)   // psyn2plg: L5
             {
                 wowPhaseA += wowIncA;
                 if (wowPhaseA >= 1.0f) wowPhaseA -= 1.0f;
