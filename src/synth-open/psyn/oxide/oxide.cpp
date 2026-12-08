@@ -11,6 +11,10 @@
 //   4. Crush memoizes fastPow2(bits - 1) per block, recomputed only when bits changes.
 //   5. The render loop works on local copies of the voice state and of the params it reads, written back after the loop.
 // The psyn2plg SDK copy (fastSine, fastPow2, roundExact, floorExact) got cheaper exact forms in the same round.
+//   6. The sample loop is specialised for the default and the heavy flag mask, with a generic fallback (round 5, bit identical).
+// Lossy levers (round 5b, user decision 2026-12-08) trade bit identity for CPU. Each one is scored with the sound-match log-mel
+// loss against the bit identical build and can be switched off on its own:
+//   L1. The build contracts a * b + c into fused multiply-adds (engines.json "extra": "-ffp-contract=fast", drop it to switch off).
 /**
  * OXIDE — Open-Source Sample-Slot Reference Synth Plugin (.psyn)
  *
