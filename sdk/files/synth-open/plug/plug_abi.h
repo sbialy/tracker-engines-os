@@ -449,8 +449,9 @@ typedef struct
 //   load  MAIN THREAD, from plug_ext_synth.service only (anywhere else PLUG_FILES_E_CONTEXT): makes the part's sample the file parameter
 //         `param` of the part's patch names now (the stored path, else entry value - 1 of the list, value 0 = none). The file that is in
 //         place already is not read again. Returns the frames in place (1..PLUG_SAMPLE_FRAMES), 0 for none, or PLUG_FILES_E_* (NONE: the
-//         file is not on the card, LONG: more than PLUG_SAMPLE_FRAMES frames, FORMAT, CARD): the part then has no sample (the engine plays
-//         its fallback) and the host tells the user once per pick.
+//         file is not on the card, FORMAT, CARD): the part then has no sample (the engine plays its fallback) and the host tells the user
+//         once per pick. A file over PLUG_SAMPLE_FRAMES frames is not refused: load cuts it to its first PLUG_SAMPLE_FRAMES frames (0.74 s
+//         at 44.1 kHz), so load never returns PLUG_FILES_E_LONG.
 //   get   AUDIO CONTEXT (note_on, render) or main thread: the part's sample, a live pointer into firmware RAM valid for the life of the
 //         plugin, frames 0 = none. load stores frames 0 before it writes the slice and the new frames last (aligned stores, the audio
 //         interrupt preempts the main thread, never the other way), so a block reads the old sample whole, none, or the new one whole.
