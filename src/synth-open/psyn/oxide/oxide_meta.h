@@ -6,6 +6,7 @@
 #define kOxideSAMPLE_PARAM 29   // CE sample slot 0 (Tape Sample) as a wave file parameter
 
 const char* const kOxideEnum26[] = { "Always", "Overlap", "Legato" };
+const char* const kOxideSampleNone[] = { "None" };
 
 const polysynth::open::ParamDef kOxideParams[] = {
     { "Sample Tune", 0.0f, -24.0f, 24.0f, polysynth::open::Fmt::kSemi, polysynth::open::CurveKind::kLinear, nullptr },
@@ -37,7 +38,7 @@ const polysynth::open::ParamDef kOxideParams[] = {
     { "Glide Mode", 0.0f, 0.0f, 2.0f, polysynth::open::Fmt::kEnum, polysynth::open::CurveKind::kLinear, kOxideEnum26 },
     { "Glide Time", 0.0f, 0.0f, 2.0f, polysynth::open::Fmt::kSec, polysynth::open::CurveKind::kExp, nullptr },
     { "Volume", 1.0f, 0.0f, 2.0f, polysynth::open::Fmt::kPct, polysynth::open::CurveKind::kLinear, nullptr },
-    { "Tape File", 0.0f, 0.0f, 1024.0f, polysynth::open::Fmt::kInt, polysynth::open::CurveKind::kLinear, nullptr }, // CE sample slot 0: 0 = none (the engine's fallback), else a /Waves file, PLUG_EXT_SAMPLE
+    { "Tape File", 0.0f, 0.0f, 1024.0f, polysynth::open::Fmt::kInt, polysynth::open::CurveKind::kLinear, kOxideSampleNone }, // CE sample slot 0: 0 = None (the engine's fallback), else a card WAV, PLUG_EXT_SAMPLE
 };
 
 const uint8_t kOxideSec0[] = { 29, 0, 1, 2, 3, 4, 5 };

@@ -194,6 +194,10 @@ int genMain(int argc, char** argv)
             }
         }
     }
+    if (slot0)
+    {   // the word for value 0 of the wave file parameter (a 2.1 host shows it, an older one its own "Sine")
+        std::printf("const char* const %sSampleNone[] = { \"None\" };\n", prefix);
+    }
     std::printf("\nconst polysynth::open::ParamDef %sParams[] = {\n", prefix);
     for (size_t i = 0; i < m.params.size(); i++)
     {
@@ -208,9 +212,9 @@ int genMain(int argc, char** argv)
     }
     if (slot0)
     {
-        std::printf("    { %s, 0.0f, 0.0f, 1024.0f, polysynth::open::Fmt::kInt, polysynth::open::CurveKind::kLinear, nullptr }, // CE sample "
-                    "slot 0: 0 = none (the engine's fallback), else a /Waves file, PLUG_EXT_SAMPLE\n",
-                    cstr(slotName).c_str());
+        std::printf("    { %s, 0.0f, 0.0f, 1024.0f, polysynth::open::Fmt::kInt, polysynth::open::CurveKind::kLinear, %sSampleNone }, // CE "
+                    "sample slot 0: 0 = None (the engine's fallback), else a card WAV, PLUG_EXT_SAMPLE\n",
+                    cstr(slotName).c_str(), prefix);
     }
     std::printf("};\n\n");
     const auto& secs = m.layoutFlat.sections;
