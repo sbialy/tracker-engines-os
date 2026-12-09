@@ -5,8 +5,8 @@
 //      Same bits for every input, so the sound is unchanged.
 //   2. lastGraphSamples (the CE renderGraph buffer, 512 B per voice, written every sample) is left out on the plugin: plug_synth has no
 //      per voice graph. renderGraph draws nothing there. Audio is unchanged.
-//   3. The sample slot reads the shim Patch's sample (none on ABI 1.6 / host level 3): the voice plays its internal tape oscillator,
-//      as on CE without a WAV.
+//   3. The sample slot reads the shim Patch's sample: the card WAV the host loads through PLUG_EXT_SAMPLE (firmware 2.1.0, at most
+//      0.74 s per part), else the voice plays its internal tape oscillator, as on CE without a WAV.
 // Two more are CPU only (round 4), the render stays bit identical to the 3 changes above:
 //   4. Crush memoizes fastPow2(bits - 1) per block, recomputed only when bits changes.
 //   5. The render loop works on local copies of the voice state and of the params it reads, written back after the loop.

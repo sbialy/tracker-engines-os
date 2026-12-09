@@ -1,9 +1,11 @@
 # tracker-engines-os
 
-The public synth engine plugins of tracker-ff (the custom firmware for the Polyend Tracker): CHIP (Polyend's open Chiptune voice) and the ten OpenTracker 3.x module engines
+The public synth engine plugins of tracker-ff (the custom firmware for the Polyend Tracker): CHIP (Polyend's open Chiptune voice), OXIDE
+(the tracker-ce OXIDE voice through the psyn2plg shim, firmware 2.1.0 and later) and the ten OpenTracker 3.x module engines
 JU6, FM4, B-Type, D-Type, CS-Type, A-Type, T-Type, 8-Type, Hand-Type and Arc-Type, each built into a device file (`<id>.plg` plus the
-card logo `<id>.plgi`) and, for the ten, a browser file for the browser editor (`<id>.wasm` plus the manifest `<id>.json`). CHIP has no
-browser twin: its voice needs the PolySynth SDK headers, which the wasm build does not carry (`"wasm": false` in `engines.json`).
+card logo `<id>.plgi`) and, for the ten, a browser file for the browser editor (`<id>.wasm` plus the manifest `<id>.json`). CHIP and
+OXIDE have no browser twin: their voices need the PolySynth or CE SDK headers, which the wasm build does not carry (`"wasm": false` in
+`engines.json`).
 
 tracker-ff 1.2.0 is split into five repositories:
 
@@ -100,15 +102,16 @@ stays as upstream wrote it: the shim gives it the CE SDK surface it includes (`i
 * metadata: `gen_meta.py` compiles the voice on the build machine (`-DPSYN2PLG_GEN`, the real `createMetadata` with std::string and
   std::function), runs it and writes `<engine>_meta.h`: the parameter table, the sections of the flat editor layout and the macros as
   static const tables (at most 84 parameters, 10 sections, 6 macros, 2 targets per macro). What the plugin tables cannot carry
-  (a custom formatter, a third macro target, a sample slot) is a comment in the header and a line on stderr.
+  (a custom formatter, a third macro target, a sample slot after the first) is a comment in the header and a line on stderr.
 * libm: `fastSine` / `fastPow2` round and floor with exact inline helpers (`roundf` / `floorf` are libm calls on the Cortex-M4 FPv4),
   `psyn2plg_libc.cpp` gives the same exact `roundf`, `floorf`, `lroundf` to the rest of the voice.
 
 Recipe (OXIDE is the worked example: `psyn/oxide/`, `engine_oxide.cpp`, `plug/synth/oxide_plug.cpp`):
 
 1. Copy the upstream `.cpp` to `src/synth-open/psyn/<engine>/<engine>.cpp`, keep its licence header, list every change in a comment at
-   the top and mark the lines `psyn2plg:`. Sample slots read nothing (ABI 1.6 has no sample files for engines), so a voice that needs
-   one must have its own fallback. Put a debug only graph or display buffer under `#ifndef PSYN2PLG_NO_GRAPH`.
+   the top and mark the lines `psyn2plg:`. Sample slot 0 becomes a wave file parameter that loads a card WAV
+   through the host's PLUG_EXT_SAMPLE (firmware 2.1.0), later slots read nothing and a host without the service answers none, so a
+   voice that needs a sample must have its own fallback. Put a debug only graph or display buffer under `#ifndef PSYN2PLG_NO_GRAPH`.
 2. `python3 src/synth-open/psyn2plg/gen_meta.py src/synth-open/psyn/<engine>/<engine>.cpp --count <params> --prefix k<Engine>
    --out src/synth-open/psyn/<engine>/<engine>_meta.h` (`--check` instead of `--out` tells whether the header is current).
 3. `engine_<engine>.cpp`: the `EngineDef` from the generated tables (`volumeParam` -1, `maxVoices` 4, render `&psyn2plg::engine`).
