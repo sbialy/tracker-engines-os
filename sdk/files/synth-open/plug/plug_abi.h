@@ -1,7 +1,8 @@
 // Tracker FF runtime plugin ABI 1.6 (1.0: master inserts. 1.1: synth engines, PLUG_EXT_SYNTH, more libm. 1.2: PLUG_EXT_CHORD,
 // enum parameters of synth engines up to 128 values. 1.3: PLUG_EXT_TEMPO, the sequencer's tempo and beat for master inserts, PLUG_EXT_TAIL quiet() for
 // master inserts that make sound of their own. 1.4: host level 2, PLUG_EXT_FILES, the optional service and view of
-// PLUG_EXT_SYNTH. 1.5: the optional cpu_rules of PLUG_EXT_SYNTH. 1.6: PLUG_EXT_NOTE, the real note velocity). MIT licence, see synth-open/plug/README.md.
+// PLUG_EXT_SYNTH. 1.5: the optional cpu_rules of PLUG_EXT_SYNTH. 1.6: PLUG_EXT_NOTE, the real note velocity. Host level 3 (firmware 2.1.0): a plugin that needs the 2.1.0 host, a stage over 33,792 bytes or PLUG_EXT_NOTE,
+// declares min_host 3 and an older host refuses it at the scan). MIT licence, see synth-open/plug/README.md.
 // Format reference: synth-open/plug/README.md. Plain C, shared by the host (firmware) and by plugins (any licence).
 //
 // File layout (.plg, little endian):
@@ -30,7 +31,7 @@ extern "C" {
 #define PLUG_MAGIC 0x31474C50u   // "PLG1"
 #define PLUG_ABI_MAJOR 1         // bumped only for an incompatible change: a host refuses any other major
 #define PLUG_ABI_MINOR 6         // additive changes: new tail fields, new optional entry points, new host services
-#define PLUG_HOST_LEVEL 2        // host service table level, a plugin's min_host must be <= this (2: host->query answers PLUG_EXT_FILES)
+#define PLUG_HOST_LEVEL 3        // host service table level, a plugin's min_host must be <= this (2: host->query answers PLUG_EXT_FILES, 3: firmware 2.1.0, engine stage 35,840 B and PLUG_EXT_NOTE)
 
 enum
 {

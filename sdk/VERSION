@@ -3,4 +3,4 @@
 # SynthNote, SynthSlotScratch, EngineDef, plug_abi.h). abi and host_level must equal synth-open/plug/plug_abi.h: engines/closure.py checks it.
 sdk_version 1.3.0
 abi 1.6
-host_level 2
+host_level 3
