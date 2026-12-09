@@ -77,6 +77,7 @@ enum
     PLUG_EXT_CHORD = 6,   // plug_ext_chord (declared below, ABI 1.2): a synth engine that plays a MIDI Chord step as one voice
     PLUG_EXT_STRUM = 7,   // plug_ext_strum (declared below), asked through plug_host.query: the project's Strum ramp depth
     PLUG_EXT_NOTE = 8,    // plug_ext_note (declared below, ABI 1.6), asked through plug_host.query: the real velocity of the note being started
+    PLUG_EXT_SAMPLE = 9,  // plug_ext_sample (declared below, ABI 1.6 tail of firmware 2.1.0), asked through plug_host.query: a long sample per part
 };
 
 typedef struct
@@ -439,6 +440,36 @@ typedef struct
     uint32_t struct_size;
     float velocity;
 } plug_ext_note;
+
+// PLUG_EXT_SAMPLE, asked through plug_host.query (a host without it answers NULL: the engine plays without a sample, its fallback). For a
+// synth engine with one sample slot (a CE SampleSlot through psyn2plg: OXIDE's Tape Sample). The engine names the slot by one of its wave
+// file parameters (the PLUG_EXT_FILES shape: an integer 0..1024 named "<x> File", the patch editor's row, the patch stores the path next to
+// the index). The HOST owns the sample memory (one SDRAM slice per part, PLUG_SAMPLE_FRAMES mono int16 frames, the first channel of the
+// file as read_wave reads it) and reads the file, from the same /Waves list and by the same stored path as PLUG_EXT_FILES.
+//   load  MAIN THREAD, from plug_ext_synth.service only (anywhere else PLUG_FILES_E_CONTEXT): makes the part's sample the file parameter
+//         `param` of the part's patch names now (the stored path, else entry value - 1 of the list, value 0 = none). The file that is in
+//         place already is not read again. Returns the frames in place (1..PLUG_SAMPLE_FRAMES), 0 for none, or PLUG_FILES_E_* (NONE: the
+//         file is not on the card, LONG: more than PLUG_SAMPLE_FRAMES frames, FORMAT, CARD): the part then has no sample (the engine plays
+//         its fallback) and the host tells the user once per pick.
+//   get   AUDIO CONTEXT (note_on, render) or main thread: the part's sample, a live pointer into firmware RAM valid for the life of the
+//         plugin, frames 0 = none. load stores frames 0 before it writes the slice and the new frames last (aligned stores, the audio
+//         interrupt preempts the main thread, never the other way), so a block reads the old sample whole, none, or the new one whole.
+// A reader only reads fields inside struct_size (PLUG_HAS).
+#define PLUG_SAMPLE_FRAMES 32768u   // per part: 64 KB of int16, 0.74 s at 44.1 kHz, the same on every unit
+typedef struct
+{
+    const int16_t* data;   // frames mono int16 frames (channel count 1)
+    uint32_t frames;       // 0 = no sample
+    uint32_t rate;         // the file's sample rate in Hz
+    uint32_t base_note;    // MIDI note the file plays at its own rate: a note in its name (C4, F#3, Bb2) as CE reads it, else 60
+    uint32_t serial;       // changes at every load that changes the sample
+} plug_sample;
+typedef struct
+{
+    uint32_t struct_size;
+    int32_t (*load)(uint32_t part, uint32_t param);
+    const plug_sample* (*get)(uint32_t part);
+} plug_ext_sample;
 
 struct plug_host
 {

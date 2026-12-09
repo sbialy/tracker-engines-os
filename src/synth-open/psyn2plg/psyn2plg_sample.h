@@ -1,9 +1,11 @@
-// psyn2plg: the host's sample slot service PLUG_EXT_SAMPLE (tracker-ff plug_abi.h, firmware 2.1.0 tail of ABI 1.6). The declarations are
-// repeated here, byte for byte the layout of plug_abi.h, so an engine builds against an SDK copy from before the service: a host that does
-// not offer it answers NULL to the query and the engine plays its fallback (OXIDE: the internal tape oscillator).
+// psyn2plg: the host's sample slot service PLUG_EXT_SAMPLE (plug_abi.h, firmware 2.1.0 tail of ABI 1.6, in the SDK copy since
+// sdk 1.3.0). The guarded copy below only serves a build against an older SDK copy: a host that does not offer the service answers NULL
+// to the query and the engine plays its fallback (OXIDE: the internal tape oscillator).
 #pragma once
 
 #include <stdint.h>
+
+#include "plug_abi.h"
 
 #ifndef PLUG_SAMPLE_FRAMES
 #define PLUG_SAMPLE_FRAMES 32768u
