@@ -55,4 +55,5 @@ synth-open/psyn2plg/include/psyn/psyn_cpp_bridge.h
 synth-open/psyn2plg/include/psyn/psyn_random.h
 synth-open/psyn2plg/psyn2plg_engine.h
 synth-open/psyn2plg/psyn2plg_gen.h
+synth-open/psyn2plg/psyn2plg_sample.h
 synth-open/psyn2plg/psyn2plg_libc.cpp

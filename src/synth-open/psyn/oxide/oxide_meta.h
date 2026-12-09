@@ -2,7 +2,8 @@
 // The CE metadata as static plug_synth tables. Losses against CE are listed in the comments.
 #pragma once
 
-#define kOxidePARAM_COUNT 29
+#define kOxidePARAM_COUNT 30
+#define kOxideSAMPLE_PARAM 29   // CE sample slot 0 (Tape Sample) as a wave file parameter
 
 const char* const kOxideEnum26[] = { "Always", "Overlap", "Legato" };
 
@@ -36,9 +37,10 @@ const polysynth::open::ParamDef kOxideParams[] = {
     { "Glide Mode", 0.0f, 0.0f, 2.0f, polysynth::open::Fmt::kEnum, polysynth::open::CurveKind::kLinear, kOxideEnum26 },
     { "Glide Time", 0.0f, 0.0f, 2.0f, polysynth::open::Fmt::kSec, polysynth::open::CurveKind::kExp, nullptr },
     { "Volume", 1.0f, 0.0f, 2.0f, polysynth::open::Fmt::kPct, polysynth::open::CurveKind::kLinear, nullptr },
+    { "Tape File", 0.0f, 0.0f, 1024.0f, polysynth::open::Fmt::kInt, polysynth::open::CurveKind::kLinear, nullptr }, // CE sample slot 0: 0 = none (the engine's fallback), else a /Waves file, PLUG_EXT_SAMPLE
 };
 
-const uint8_t kOxideSec0[] = { 0, 1, 2, 3, 4, 5 }; // CE also shows a sample slot here
+const uint8_t kOxideSec0[] = { 29, 0, 1, 2, 3, 4, 5 };
 const uint8_t kOxideSec1[] = { 6, 7, 8, 9, 10, 11 };
 const uint8_t kOxideSec2[] = { 12, 13, 14, 15, 16, 17 };
 const uint8_t kOxideSec3[] = { 18, 19, 20, 21 };
@@ -63,4 +65,4 @@ const polysynth::open::MacroDef kOxideMacros[] = {
 };
 #define kOxideMACRO_COUNT 6
 #define kOxideSECTION_COUNT 6
-// CE sample slots (not in plug_synth ABI 1.6, the shim Patch serves slot 0 from the engine's own source): "Tape Sample"
+// CE sample slots (slot 0 is the wave file parameter kOxideSAMPLE_PARAM, the host's PLUG_EXT_SAMPLE, later slots are not mapped): "Tape Sample"

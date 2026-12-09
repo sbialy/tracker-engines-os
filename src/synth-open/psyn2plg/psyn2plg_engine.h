@@ -16,11 +16,15 @@
 //                  one back), so the audio code touches SRAM only. One swap is about 2 x sizeof(voice) / 4 uncached SDRAM accesses.
 //   idle           render returns 0 when !isActive(): tickIdle drift between notes is not run (a CE host runs it).
 //   not mapped     CC, aftertouch, program change, clock (ABI 1.6 has no event for them), aux outputs, renderGraph, randomizePatch
-//                  (the host's Randomize with the engine's cpu_rules), sample slots beyond the shim Patch's one sample.
+//                  (the host's Randomize with the engine's cpu_rules), sample slots beyond slot 0.
+//   sample slot 0  with PSYN2PLG_SAMPLE_PARAM: the host's PLUG_EXT_SAMPLE (psyn2plg_sample.h). One shim Patch per part: before note_on and
+//                  render the voice points at the Patch of its part (SynthVoice.slot), whose getSample(0) is the host's sample of that
+//                  part (host memory, read only), or none. The host loads it in the wrapper's service (main thread).
 // No heap, no static constructor: every object is built at run time in plugin memory.
 #pragma once
 
 #include "audio/synth_engine.h"
+#include "psyn2plg_sample.h"
 
 #include <new>
 
@@ -68,6 +72,7 @@ class Engine final : public ot::audio::ISynthEngine
             return;
         }
         V& voice = hot(k);
+        bindSample(voice, v.slot);
         if (!n.reused)
         {
             voice.reset();
@@ -106,6 +111,7 @@ class Engine final : public ot::audio::ISynthEngine
             return false;
         }
         V& voice = hot(k);
+        bindSample(voice, v.slot);
         push(k, voice, p);
         voice.psyn2plgSetBend(v.bend);
         if (!voice.isActive())
@@ -147,11 +153,11 @@ class Engine final : public ot::audio::ISynthEngine
         for (int i = 0; i < kVoices; i++)
         {
             V* voice = new (st.work[i].obj) V(i);
-            voice->setPatch(&st.patch);
+            voice->setPatch(&st.patches[0]);
         }
     }
 
-    Patch& patch() { return st.patch; }
+    Patch& patch() { return st.patches[0]; }
 
   private:
     struct Key
@@ -166,7 +172,7 @@ class Engine final : public ot::audio::ISynthEngine
         int resident = 0;   // 1 + the voice in hot (its work slot is stale meanwhile), 0 none
         uint32_t stampCounter = 0;
         Key keys[kVoices] = {};
-        Patch patch = {};
+        Patch patches[ot::audio::kSynthSlots] = {};   // one per part: its sample slot
         polysynth::InstrumentVoice::InstrumentVoiceContext ctx = { 0.0f, 0.0f };   // all zero: bss (handlers() sets it)
         alignas(8) unsigned char hot[sizeof(V)] = {};
         float bufL[polysynth::kAudioBufferSize] = {};
@@ -179,13 +185,38 @@ class Engine final : public ot::audio::ISynthEngine
         if (!V::psyn2plgHandlersReady())
         {
             Patch::Metadata m;
-            V::createMetadata(st.patch, m);
+            V::createMetadata(st.patches[0], m);
         }
         if (st.ctx.tempo == 0.0f)
         {
             st.ctx.tempo = 120.0f;
             st.ctx.pitchbendRangeSemitones = 2.0f;
         }
+    }
+
+    // The voice plays the sample of its part (slot 0 of a CE engine): the host's, read once per call, or none
+    static void bindSample(V& voice, unsigned part)
+    {
+        part = part < unsigned(ot::audio::kSynthSlots) ? part : 0u;
+        Patch& pt = st.patches[part];
+        pt.sample = nullptr;
+        const plug_ext_sample* x = g_sampleExt;
+        if (x)
+        {
+            const plug_sample* s = x->get(part);
+            const uint32_t frames = s ? s->frames : 0u;
+            if (frames && s->data)
+            {
+                polysynth::Sample* d = new (samples[part]) polysynth::Sample{};
+                d->data = std::span<polysynth::sample_store_t>(const_cast<int16_t*>(s->data), frames);
+                d->format.channels = 1;
+                d->format.sampleRate = int(s->rate);
+                d->ready = true;
+                d->basePitch = polysynth::note_t(s->base_note);
+                pt.sample = d;
+            }
+        }
+        voice.setPatch(&pt);
     }
 
     // voice k in the hot slot (copied in, the previous resident copied back): plain bytes, the objects hold no pointer into themselves
@@ -268,6 +299,9 @@ class Engine final : public ot::audio::ISynthEngine
     }
 
     static inline State st;
+    // what st.patches[i].sample points at while the host has a sample: raw bytes (bss), built at every bind (Sample has member
+    // initialisers: as an object it would be a static constructor, inside State it would move all of State into the image)
+    alignas(polysynth::Sample) static inline unsigned char samples[ot::audio::kSynthSlots][sizeof(polysynth::Sample)];
 };
 } // namespace psyn2plg
 
